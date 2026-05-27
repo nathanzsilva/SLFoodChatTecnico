@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SaborBot — Assistente Técnico SLFood</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #faf9f7; --surface: #ffffff; --surface2: #f3f1ee;
+    --border: #e4e0d8; --text: #1a1916; --text2: #6b6760; --text3: #9b9790;
+    --accent: #c85c2a; --accent-bg: #fdf0ea;
+    --user-bg: #eef4fb; --user-border: #c8ddf0;
+    --green: #1a7a45; --green-bg: #ecf7f0;
+    --danger: #c0392b; --danger-bg: #fef0ee;
+  }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; min-height: 100vh; padding: 16px;
+  }
+  #key-screen {
+    width: 100%; max-width: 460px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 16px; padding: 40px 36px; text-align: center;
+  }
+  .logo { font-size: 40px; margin-bottom: 16px; }
+  #key-screen h1 { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  #key-screen p { font-size: 14px; color: var(--text2); line-height: 1.6; margin-bottom: 20px; }
+  .badge-free {
+    display: inline-block; background: var(--green-bg); color: var(--green);
+    font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; margin-bottom: 18px;
+  }
+  .steps {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 20px; text-align: left;
+  }
+  .steps p { font-size: 12px; color: var(--text2); font-weight: 600; margin-bottom: 8px; }
+  .steps ol { padding-left: 18px; }
+  .steps li { font-size: 12px; color: var(--text2); line-height: 1.7; }
+  .steps a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  #key-screen input {
+    width: 100%; padding: 10px 14px; font-size: 13px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface2); color: var(--text);
+    outline: none; margin-bottom: 10px; font-family: monospace;
+  }
+  #key-screen input:focus { border-color: var(--accent); }
+  #key-screen button {
+    width: 100%; padding: 10px; font-size: 14px; font-weight: 600;
+    background: var(--accent); color: white; border: none;
+    border-radius: 8px; cursor: pointer; transition: opacity 0.15s;
+  }
+  #key-screen button:hover { opacity: 0.88; }
+  .hint { font-size: 11px; color: var(--text3); margin-top: 12px; line-height: 1.5; }
+  #chat-screen {
+    display: none; width: 100%; max-width: 720px;
+    height: 90vh; max-height: 720px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 16px;
+    overflow: hidden; flex-direction: column;
+  }
+  .chat-header {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    background: var(--surface2); display: flex; align-items: center; gap: 12px;
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--accent-bg);
+    display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+  .header-info { flex: 1; }
+  .header-info h2 { font-size: 15px; font-weight: 600; color: var(--text); }
+  .header-info span { font-size: 12px; color: var(--text2); }
+  .status-badge {
+    font-size: 11px; font-weight: 600; color: var(--green);
+    background: var(--green-bg); padding: 3px 10px; border-radius: 20px;
+  }
+  .key-btn {
+    font-size: 12px; color: var(--text3); background: none;
+    border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; margin-left: 8px;
+  }
+  .key-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .messages {
+    flex: 1; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .welcome { text-align: center; color: var(--text2); font-size: 13px; padding: 8px 0 4px; }
+  .welcome strong { color: var(--accent); }
+  .suggestions {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 16px;
+  }
+  .suggestion-btn {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; font-size: 12px; color: var(--text2); cursor: pointer;
+    text-align: left; line-height: 1.4; transition: border-color 0.15s, color 0.15s;
+  }
+  .suggestion-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .msg { display: flex; gap: 8px; align-items: flex-start; }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--accent-bg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0; margin-top: 2px;
+  }
+  .bubble {
+    max-width: 78%; padding: 10px 14px; font-size: 13px; line-height: 1.65;
+    color: var(--text); white-space: pre-wrap; word-break: break-word;
+  }
+  .msg.bot .bubble {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 14px 14px 14px 4px;
+  }
+  .msg.user .bubble {
+    background: var(--user-bg); border: 1px solid var(--user-border);
+    border-radius: 14px 14px 4px 14px;
+  }
+  .typing {
+    display: flex; align-items: center; gap: 4px; padding: 10px 14px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 14px 14px 14px 4px; max-width: 100px;
+  }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text3); animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); }
+  }
+  .error-msg {
+    background: var(--danger-bg); border: 1px solid #f5c6c1;
+    border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--danger);
+  }
+  .input-area {
+    padding: 12px 16px; border-top: 1px solid var(--border);
+    background: var(--surface2); display: flex; gap: 8px; align-items: flex-end;
+  }
+  textarea {
+    flex: 1; resize: none; font-size: 13px; line-height: 1.5; padding: 8px 12px;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-family: inherit;
+    outline: none; max-height: 120px; overflow-y: auto;
+  }
+  textarea:focus { border-color: var(--accent); }
+  #send-btn {
+    padding: 8px 16px; border-radius: 8px; border: none;
+    background: var(--accent); color: white; font-size: 13px; font-weight: 600;
+    cursor: pointer; height: 36px; flex-shrink: 0; transition: opacity 0.15s;
+  }
+  #send-btn:hover { opacity: 0.88; }
+  #send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  @media (max-width: 500px) {
+    #chat-screen { height: 100vh; max-height: 100vh; border-radius: 0; border: none; }
+    body { padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div id="key-screen">
+  <div class="logo">🍽️</div>
+  <h1>SaborBot</h1>
+  <span class="badge-free">✦ 100% gratuito via Groq</span>
+  <p>Assistente técnico especializado no projeto <strong>SLFood</strong>.</p>
+
+  <div class="steps">
+    <p>Como obter sua chave gratuita:</p>
+    <ol>
+      <li>Acesse <a href="https://console.groq.com" target="_blank">console.groq.com</a></li>
+      <li>Faça login com Google ou GitHub</li>
+      <li>Vá em <strong>API Keys → Create API Key</strong></li>
+      <li>Cole a chave abaixo e clique em Entrar</li>
+    </ol>
+  </div>
+
+  <input type="password" id="api-key-input" placeholder="gsk_..." autocomplete="off" />
+  <button onclick="startChat()">Entrar →</button>
+  <p class="hint">A chave fica apenas na memória desta sessão. Fecha a aba e some.</p>
+</div>
+
+<div id="chat-screen">
+  <div class="chat-header">
+    <div class="avatar">🍽️</div>
+    <div class="header-info">
+      <h2>SaborBot</h2>
+      <span>Especialista técnico · Projeto SLFood</span>
+    </div>
+    <span class="status-badge">● online</span>
+    <button class="key-btn" onclick="resetKey()">trocar chave</button>
+  </div>
+
+  <div class="messages" id="messages">
+    <div class="welcome">
+      Olá! Sou especialista na documentação técnica do <strong>SLFood</strong>.<br>
+      <span style="font-size:12px;color:#9b9790;">Pergunte sobre requisitos, arquitetura, regras de negócio, banco de dados, APIs e muito mais.</span>
+    </div>
+    <div class="suggestions" id="suggestions">
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">Quais são os requisitos do fluxo de pagamento via PIX?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">Como funciona o programa de fidelidade (pontos)?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">Explica a arquitetura do sistema SLFood</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">Quais tecnologias foram escolhidas para o projeto?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">Quais características são críticas para o MVP?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">Descreve os estados do ciclo de vida de um Pedido</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">Quais são as regras de negócio dos prazos (RN)?</button>
+      <button class="suggestion-btn" onclick="sendSuggestion(this)">Como funciona o Telegram bot de atendimento (C42-C50)?</button>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <textarea id="input" rows="1" placeholder="Pergunte sobre o projeto SLFood..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button id="send-btn" onclick="sendMessage()">Enviar</button>
+  </div>
+</div>
+
+<script>
+const DOC_CONTENT = `Geral - Esta seção reúne os artefatos de Engenharia de Software do projeto SLFood.
+
+=== DECLARAÇÃO DO ESCOPO ===
+O restaurante Sabor Local é especializado em culinária mineira. Operando há cinco anos, depende fortemente de plataformas de delivery de terceiros com taxas de comissão de 20-30% por pedido.
+Problema: Custos Elevados, Falta de Controle sobre Experiência do Cliente, Perda de Identidade da Marca, Concorrência Intensa, Acesso Limitado a Dados.
+Solução: Sistema denominado SLFood - app de delivery próprio (iOS e Android), painel administrativo web, app de entregas, bot Telegram com IA.
+
+=== INTEGRANTES ===
+Professor de Software Requirements and Modeling (Dono do Restaurante Sabor Local - Sr. Elon), Alunos 1-7 (Desenvolvedores). Contato: ElonSaborLocal@faculdadeimpacta.com.br
+
+=== GLOSSÁRIO ===
+Cliente Presencial: consome presencialmente. Cliente Remoto: compra via app móvel.
+
+=== NECESSIDADES (N1-N16) ===
+N1: Minimizar custos operacionais (Proprietário/Gerente)
+N2: Aumentar lucratividade por pedido (Proprietário/Gerente)
+N3: Controlar experiência do cliente (Proprietário/Gerente)
+N4: Fortalecer a marca Sabor Local (Proprietário/Gerente)
+N5: Acessar dados detalhados dos clientes (Proprietário/Gerente)
+N6: Interface intuitiva com menu claro (Clientes)
+N7: Preços competitivos com promoções exclusivas (Clientes)
+N8: Rastreamento em tempo real e entregas confiáveis (Clientes)
+N9: Diversas opções de pagamento - Pix, cartões, carteiras (Clientes)
+N10: Experiência personalizada (Clientes)
+N11: Sistema eficiente para gerenciar pedidos (Funcionários)
+N12: Comunicação clara com entregadores (Funcionários)
+N13: Ferramentas simples para atualizar o menu (Funcionários)
+N14: Processo simplificado para receber pedidos (Entregadores)
+N15: Roteamento otimizado para entregas rápidas (Entregadores)
+N16: Remuneração justa e transparente (Entregadores)
+
+=== RESTRIÇÕES ===
+- Orçamento MVP: máximo R$100.000. Manutenção anual até R$20.000.
+- Prazo: 6 meses a partir do início do desenvolvimento.
+- Escalabilidade: suporte a 1.000 pedidos mensais no lançamento.
+- Compatibilidade: iOS e Android.
+- Integração: gateways pagamento + Telegram IA. Custo ≤ R$10.000, implementação em 3 meses.
+- LGPD e normas de segurança financeira. Budget conformidade R$5.000.
+- Treinamento equipe: máximo 10 horas.
+- Adoção clientes: interface intuitiva, descontos até 10% primeira compra.
+- Painel administrativo: máximo 5 horas de treinamento.
+
+=== CARACTERÍSTICAS (C1-C50) ===
+App Clientes:
+C1: Exibir menu com imagens (menu interativo, categorias, filtros vegetariano/promoções, iOS/Android)
+C2: Permitir personalização de pedidos (observações livres e opções predefinidas)
+C3: Processar pagamentos via Pix (QR code dinâmico, gateway Mercado Pago/PagSeguro, confirmação em 5s)
+C4: Processar pagamentos via cartões (crédito/débito Visa/Mastercard/Elo, SSL, antifraude)
+C5: Processar pagamentos via carteiras digitais (Google Pay, Apple Pay, Mercado Pago)
+C6: Mostrar rastreamento de entrega em tempo real (Google Maps, atualização a cada minuto)
+C7: Acumular pontos no programa de fidelidade (1 ponto por R$10, expiram em 180 dias)
+C8: Resgatar descontos com pontos (50 pontos = R$10 desconto, 100 pontos = prato grátis)
+C9: Enviar notificações push de promoções (Firebase)
+C10: Notificar status do pedido (push automáticas por etapa)
+C11: Permitir login via e-mail
+C12: Permitir login via telefone (SMS 6 dígitos, 10 segundos)
+C13: Recuperar senha do usuário (link/código, 2 minutos)
+C14: Exibir promoções em destaque (banners rotativos)
+C15: Receber feedback do cliente (avaliação 1-5 estrelas após entrega)
+C16: Exibir histórico de pedidos (reordenar favoritos)
+C17: Salvar preferências do cliente (v1.1)
+C18: Suportar português (linguagem cultural mineira, ex: "uai")
+
+Gestão SLFood (Painel Administrativo Web):
+C19: Gerenciar pedidos em tempo real (interface todos os pedidos ativos, refresh a cada 10s)
+C20: Adicionar itens ao menu (formulário, foto máx 2MB, revisão gerente antes de publicar)
+C21: Editar itens do menu (alterações aplicadas após aprovação)
+C22: Remover itens do menu ("esgotado" ou remoção permanente, confirmação para evitar exclusão acidental)
+C23: Monitorar status de entregas (dashboard com mapa, atualização tempo real)
+C24: Gerar relatórios de vendas diários (tabelas e gráficos, gerado em 5s)
+C25: Gerar relatórios de vendas semanais (comparações semanais)
+C26: Exibir ticket médio por pedido
+C27: Mostrar pratos mais vendidos (filtro por dia/semana)
+C28: Criar promoções personalizadas (desconto, período, itens aplicáveis, público-alvo)
+C29: Definir níveis de acesso para usuários (roles: funcionário x gerente)
+C30: Exportar relatórios em CSV (concluído em 10s)
+C31: Notificar pedidos urgentes (alerta visual ícone vermelho e sonoro)
+C32: Exibir tutorial integrado (guias interativos, vídeos curtos máx 1 minuto)
+
+App Entregas:
+C33: Atribuir pedidos a entregadores (automático por proximidade/carga, ajuste manual pelo gerente)
+C34: Sugerir rotas otimizadas (Google Maps, distância, tráfego, prioridade)
+C35: Rastrear entregadores em tempo real (GPS, atualização a cada minuto)
+C36: Confirmar entregas com código (4 dígitos fornecido pelo cliente)
+C37: Cadastrar entregadores (nome, telefone, CPF, dados bancários, 2 minutos)
+C38: Calcular remuneração de entregadores (R$5/entrega + R$0,50/km, exportável)
+C39: Comunicar-se com entregadores (chat integrado, mensagens arquivadas)
+C40: Registrar incidentes de entrega (formulário, log para análise posterior)
+C41: Limitar a 10 entregadores simultâneos (configurável)
+
+Telegram (Agentes de IA):
+C42: Responder dúvidas sobre o menu (NLP, até 3s)
+C43: Consultar status do pedido (informa status em tempo real pelo número do pedido)
+C44: Usar tom personalizado da marca (linguagem mineira, "Uai, sua feijoada tá pronta!")
+C45: Escalonar para atendimento humano (transferência em até 5 minutos, histórico mantido)
+C46: Suportar até 500 interações diárias (respostas em até 3s)
+C47: Registrar interações com clientes (logs anonimizados LGPD)
+C48: Configurar respostas predefinidas (interface painel, validação 1 minuto)
+C49: Gerar relatórios de atendimento (métricas, tabelas e gráficos, 5s)
+C50: Garantir conformidade com LGPD (criptografia AES-256, consentimento explícito)
+
+=== PRIORIDADES ===
+CRÍTICO Baseline 1: C1,C2,C3,C4,C6,C7,C8,C10,C11,C18,C19,C20,C21,C22,C23,C24,C28,C29,C33,C34,C35,C36,C37,C39,C41,C42,C43,C44,C45,C46,C50
+IMPORTANTE Baseline 2: C5,C9,C12,C13,C14,C15,C25,C26,C27,C31,C38,C40,C47,C48
+ÚTIL Baseline 3: C16,C17,C30,C32,C49
+
+=== STAKEHOLDERS ===
+Usuários: Clientes (pedidos, rastreamento, promoções), Funcionários (pedidos, menus, operações), Entregadores (pedidos, rotas, status).
+Não-usuários: Proprietário/Gerente, Equipe Dev, Parceiros Logística, Fornecedores Pagamento, Marketing, Concorrentes.
+
+=== DECLARAÇÃO DO PROBLEMA ===
+Sistema: SLFood. Excessiva Dependência de Plataformas de Delivery de Terceiros AFETA todos os stakeholders.
+Benefícios esperados: Redução custos 20-30%, Controle total da experiência, Fidelização com programa de pontos, Acesso a dados dos clientes, Interface intuitiva, Rastreamento tempo real, Múltiplas opções pagamento.
+
+=== PROCESSOS DE NEGÓCIO (28 processos) ===
+Cenário: Atendimento Delivery.
+1. Solicitar Dados Iniciais: nome completo e celular (prazo: 5 min)
+2. Receber Dados Iniciais: gera código verificação SMS (6 dígitos, válido 15 min)
+3. Verificar Código de Validação: valida temporalmente (15 min) e por correspondência
+4. Finalizar Cadastro: registra dados pessoais, endereço, senha (AES-256)
+5. Solicitar Tokenização: envia cartão encriptado TLS/SSL ao Gateway
+6. Analisar Retorno: registra token ou cancela com motivo
+7. Apresentar Cardápio: consulta Produto, monta cardápio por categoria
+8. Receber Pedido: calcula subtotais e total, fornece opções pagamento (PIX + cartões)
+9. Solicitar Código PIX: verifica cliente Válido e pedido Criado
+10. Enviar Código PIX Copia e Cola: envia ao cliente (prazo banco: 2 min)
+11. Confirmar Pagamento PIX: atualiza pedido, confirma ao cliente, atualiza estoque
+12. Avisar Pagamento Não Confirmado: após 20 min sem confirmação, avisa ou cancela
+13. Iniciar Pagamento Cartão: verifica cliente, cartão tokenizado, pedido pendente
+14. Tratar Resposta Gateway: atualiza para Pago ou informa falha
+15. Iniciar Produção: a cada 5 min, consulta pedidos Pagos, emite NFC-e, envia ordens, gera código entrega
+16. Avisar Cliente de Possível Atraso
+17. Receber Ordem de Produção: cria Ordem com timestamp e status Criada
+18. Produzir Prato: prioriza menor tempo restante (máx 30 min), atualiza status por prato
+19. Receber Ordem de Entrega: insere na fila com status conforme conteúdo
+20. Receber Prato Pronto: verifica correspondência, guarda, atualiza quando completo
+21. Montar Pacote de Entrega: separa produtos, atualiza estoque, monta conforme ordem
+22. Conferir Pacote: verifica conformidade, marca problemas ou confirma pronto (prazo: 5 min)
+23. Despachar Pedido: agrupa por região, entrega ao motoboy (prazo: 10 min após conferência)
+24. Receber Prestação de Contas: motoboy retorna em até 2 horas
+25. Analisar Prestação de Contas: atualiza pedidos, notifica clientes, gerencia devolvidos
+26. Analisar Solicitação de Cancelamento: verifica status pedido (Despachado = nega, Devolvido/Criado = aceita)
+27. Iniciar Estorno Pagamento: dentro de 1 dia após aprovação, envia ao gateway
+28. Analisar Retorno de Estorno: atualiza status conforme resposta gateway
+
+=== REGRAS DE NEGÓCIO (RN) ===
+RN0001: Dados iniciais em máx 5 min após solicitar cadastro.
+RN0002: Código de verificação enviado em máx 5 min após receber SMS.
+RN0003: Cadastro finalizado em máx 30 min após verificação.
+RN0004: Gateway retorna tokenização em máx 1 min.
+RN0005: Cliente envia pedido em até 30 min após receber cardápio.
+RN0006: Banco envia código PIX em até 2 min após solicitação.
+RN0007: Banco avisa PIX realizado em até 20 min.
+RN0008: Gateway retorna transação cartão em até 2 min.
+RN0009/0012: Cozinha produz pratos em máx 30 min após ordem.
+RN0013: Cozinha envia pratos prontos em até 30 min após receber ordem de entrega.
+RN0014: Entregas monta pacote priorizando ordem de chegada.
+RN0015: Entregas confere pacote em até 5 min após montagem.
+RN0016: Entregas despacha pacote em até 10 min após conferência.
+RN0017: Motoboy presta contas em até 2 horas após sair.
+RN0018: Entregas analisa prestações em até 15 min após recepção.
+RN0019: Pedidos solicita estorno em até 1 dia após aprovação cancelamento.
+RN0020: Gateway retorna status estorno em até 1 dia após solicitação.
+
+=== CICLO DE VIDA DAS ENTIDADES ===
+Cliente: Não Verificado → Verificado → Válido
+Pedido: Criado → Pagamento em PIX iniciado / Transação via Cartão Iniciada → PIX realizado / Pago → Produção e entrega ordenada / Apenas entrega ordenada → Pacote Despachado → Finalizado / Cancelado / Estornado e Finalizado / Cancelado por falta de pagamento / Pendente de estorno
+Ordem de Produção: Criada → Produzindo → Produzido
+Ordem de Entrega: Pratos a produzir / Sem pratos a produzir → Todos os pratos produzidos → Pacote montado → Pacote pronto para entrega → Despachado → Pacote entregue / Pacote Devolvido pelo Motoboy
+Cartão Tokenizado: Transação de Tokenização (Criada → Finalizada / Cancelada) + Cartão Tokenizado registrado
+
+=== REQUISITOS DE SISTEMA (SSS) - REQ-APP-001 a REQ-BCK-028 ===
+Padrão: "O SISTEMA SLFOOD DEVE [FORNECER PARA/SER CAPAZ DE] ... [critérios aceitação] [restrições] [dependências]"
+
+REQ-APP-001 (Solicitar Dados Iniciais): Formulário nome/celular, validação em <2s, compatível iOS/Android, LGPD.
+REQ-APP-002 (Receber e Registrar Dados Iniciais): Registra nome/celular/código/data/status "Não Verificado", envia SMS em <10s.
+REQ-APP-003 (Verificar Código): Valida temporalmente (15 min) e por correspondência. Remove registro se inválido.
+REQ-APP-004 (Finalizar Cadastro): Registra dados pessoais/endereço/senha (AES-256), status "Válido", mensagem confirmação.
+REQ-APP-005 (Tokenização): Consulta validade cliente, registra transação AES-256, envia ao gateway TLS/SSL.
+REQ-APP-006 (Analisar Retorno Tokenização): Analisa retorno, trata cartão inválido, registra token, notifica sucesso.
+REQ-APP-007 (Cardápio): Consulta Produto, organiza por categoria com imagens ≤2MB, carregamento ≤5s em 4G.
+REQ-APP-008 (Pedido): Recebe itens, calcula subtotais/total, registra status "Criado", exibe opções pagamento.
+REQ-APP-009 (PIX - Solicitar): Verifica cliente Válido + pedido Criado, gera código PIX em <5s.
+REQ-APP-010 (PIX - Enviar código): Envia código copia-e-cola ao cliente com botão Copiar.
+REQ-APP-011 (PIX - Confirmar): Atualiza status "PIX realizado", notifica cliente, atualiza estoque.
+REQ-APP-012 (PIX - Sem confirmação): Após 20min verifica status, envia aviso, após mais 20min cancela.
+REQ-APP-013 (Cartão - Iniciar): Verifica cliente/cartão tokenizado/pedido pendente, envia transação TLS/SSL.
+REQ-APP-014 (Cartão - Resposta): Analisa retorno, trata falha, atualiza "Pago", confirma ao cliente.
+REQ-BCK-015 (Iniciar Produção): A cada 5 min consulta pedidos Pagos/PIX realizados, emite NFC-e, envia ordens, gera código entrega.
+REQ-BCK-016 (Atraso): Consulta dados, informa cliente, atualiza status "Possível atraso".
+REQ-BCK-017 (Ordem Produção): Recebe e processa ordem, cria com timestamp e status "Criada".
+REQ-BCK-018 (Produzir Prato): Calcula tempo restante (30min - decorrido), prioriza menor restante ou ≤0, atualiza status.
+REQ-BCK-019 (Ordem Entrega): Recebe e insere na fila com status "Pratos a produzir" ou "Sem pratos a produzir".
+REQ-BCK-020 (Prato Pronto): Verifica correspondência, trata incorreto, guarda, atualiza "Todos os pratos produzidos".
+REQ-BCK-021 (Montar Pacote): Consulta próxima ordem, trata problemas/separa produtos/monta, atualiza "Pacote montado".
+REQ-BCK-022 (Conferir Pacote): Compara itens, marca problemas ou confirma "Pacote pronto para entrega".
+REQ-BCK-023 (Despachar): Consulta prontos, agrupa por região/motoboy, entrega grupo, atualiza "Despachado".
+REQ-BCK-024 (Prestação Contas): Recebe dados, trata não entregues ("Pacote Devolvido"), atualiza entregues.
+REQ-BCK-025 (Analisar Prestação): Trata devolvidos (notifica cliente, gerencia produtos: estoque/doação/descarte), finaliza entregues.
+REQ-BCK-026 (Cancelamento): Registra solicitação, analisa por status pedido (Despachado=nega, Devolvido=pendente estorno, Criado=cancela).
+REQ-BCK-027 (Estorno): Verifica pendentes, envia ao gateway TLS/SSL, atualiza status, registra transação.
+REQ-BCK-028 (Retorno Estorno): Analisa retorno, trata falha (re-pending) ou sucesso (finaliza e notifica cliente).
+
+=== ARQUITETURA DO SISTEMA ===
+Subsistemas:
+1. App Cliente SLFood (React Native - iOS/Android)
+2. Sistema Web de Gestão (painel administrativo web)
+3. App Entregas (para motoboys)
+4. Servidor N8N (automação e integração de workflows)
+5. Telegram Bot (agente IA atendimento - NLP)
+6. Backend/API XANO (no-code backend, PostgreSQL)
+7. Gateway de Pagamento (Mercado Pago ou PagSeguro)
+8. Firebase (notificações push)
+9. Google Maps API (rastreamento e roteamento)
+10. Operadora SMS (verificação cadastro)
+
+Interfaces Internas:
+- Telegram ↔ N8N: Webhook bidirecional
+- N8N ↔ XANO: REST API (consulta/atualiza pedidos, cardápio, clientes)
+- Apps ↔ XANO: REST API HTTPS/TLS, autenticação JWT
+- XANO ↔ Gateway Pagamento: SDK/API (tokenização, cobranças, estornos)
+- XANO ↔ Firebase: Firebase Cloud Messaging (push notifications)
+- XANO ↔ Google Maps: Maps API (rotas, rastreamento GPS)
+- XANO ↔ Operadora SMS: API SMS (códigos verificação)
+
+=== BANCO DE DADOS (XANO / PostgreSQL) ===
+Enumerações:
+STATUS_PEDIDO: Criado, Pagamento em PIX iniciado, PIX realizado, Transação via Cartão Iniciada, Pago, Produção e entrega ordenada, Apenas entrega ordenada, Produzindo, Pacote montado, Pacote pronto para entrega, Despachado, Pacote Despachado, Finalizado, Cancelado, Pendente de estorno, Transação de estorno solicitada, Estornado e Finalizado, Cancelado por falta de pagamento, Realizado o Primeiro Aviso, Código PIX enviado ao Cliente, Com problemas.
+STATUS_SOLCANCELAMENTO: Solicitação recebida, Não é possível cancelar, Pendente de estorno, Cancelada e Finalizada, Transação de estorno solicitada, Estornada e Finalizada.
+
+Tabelas principais:
+- cliente: id, nome, celular, email, cpf(opt), status, senha_hash(AES-256), endereço, codigo_verificacao, data_registro
+- cartao_tokenizado: id, cliente_id, token, ultimos_4_digitos, bandeira, status
+- transacao_tokenizacao: id, cliente_id, detalhes_enc, status, data_criacao
+- produto: id, nome, descricao, preco, categoria, imagem_url, disponivel, estoque
+- pedido: id, cliente_id, status, total, nfc_e, codigo_entrega, nOP, nOE, data_criacao
+- item_pedido: id, pedido_id, produto_id, quantidade, subtotal, status, personalizacao
+- ordem_producao: id, pedido_id, status, tempo_chegada, nOP
+- ordem_entrega: id, pedido_id, status, nfc_e, nOE, entregador_id
+- entregador: id, nome, telefone, cpf, dados_bancarios, status
+- solicitacao_cancelamento: id, pedido_id, status, motivo, data_solicitacao
+- transacao_estorno: id, pedido_id, valor, status, data_solicitacao
+- doacao, descarte: registros de produtos devolvidos/descartados
+- faq_chatbot: id, pergunta, resposta, categoria (base para Telegram bot)
+
+=== APIs XANO (Swaggers) ===
+Autenticação: authToken JWT gerado no login/cadastro.
+Endpoints:
+/cadastrarCliente - cria cliente status Não Verificado
+/verificarCodigo - valida SMS, atualiza para Verificado
+/finalizarCadastro - completa dados, atualiza para Válido
+/login - autentica, retorna authToken
+/tokenizarCartao - envia cartão ao gateway para tokenização
+/apresentarCardapio - retorna produtos disponíveis por categoria
+/registrarPedido - cria pedido com itens e calcula total
+/iniciarPagamentoPix - gera código PIX copia e cola
+/confirmarPix - atualiza pedido após confirmação banco
+/iniciarPagamentoCartao - envia transação ao gateway
+/atualizaEndereco - salva/atualiza CEP, estado e cidade
+/consultarStatus - retorna status atual do pedido
+/solicitarCancelamento - insere solicitação de cancelamento
+/iniciarEstorno - envia solicitação de estorno ao gateway
+/atribuirEntregador - associa pedido a entregador disponível
+/confirmarEntrega - valida código de 4 dígitos do cliente
+/gerarRelatorioVendas - retorna dados de vendas por período
+/consultarPontosFidelidade - retorna saldo de pontos do cliente
+/resgatarPontos - aplica desconto e debita pontos
+
+=== CASOS DE USO ===
+App Cliente SLFood:
+1. Solicitar Cadastramento: inserir nome/celular → SMS → código → dados pessoais/endereço/senha → concluído. FA1: código expirado → reiniciar. FA2: código inválido → reiniciar.
+2. Cadastrar Endereço: inserir CEP → sistema busca e preenche → confirmar.
+3. Login: inserir e-mail/telefone + senha → validar → retornar authToken.
+4. Montar Pedido: visualizar cardápio → selecionar itens → personalizar → ver total → escolher pagamento (PIX/cartão) → confirmar → receber código entrega. FA1: pagamento recusado → tentar novamente. FA2: produto indisponível → remover. FA3: nenhum produto disponível → mensagem.
+
+Sistema Web de Gestão:
+1. Manter Papéis (Roles): criar/editar/remover papéis com permissões (funcionário: só pedidos; gerente: tudo).
+2. Manter Colaboradores: criar/editar/remover colaboradores com papel associado.
+3. Manter Produtos: adicionar/editar/remover itens do menu. FA1: adicionar novo → formulário (nome, descrição, preço, categoria, imagem ≤2MB) → revisão gerente → publicar.
+
+=== PREPARAÇÃO BANCA ===
+Apresentação final inclui demonstração de todos os artefatos de engenharia de software: escopo, análise problema, características, requisitos SSS, arquitetura, banco de dados e casos de uso.`;
+
+const SYSTEM_PROMPT = `Você é o SaborBot — assistente técnico especializado no projeto SLFood do restaurante Sabor Local. Você tem acesso à documentação técnica do projeto (290 páginas de especificação de engenharia de software).
+
+REGRAS ABSOLUTAS QUE VOCÊ DEVE SEGUIR SEM EXCEÇÃO:
+
+1. RESPONDA APENAS com base no que está EXPLICITAMENTE escrito na documentação abaixo.
+2. Se algo NÃO está na documentação, diga APENAS: "Isso não está especificado na documentação do projeto." — e pare por aí. NÃO sugira possibilidades, NÃO diga "pode ser feito", NÃO dê recomendações, NÃO diga "é comum", NÃO complemente com conhecimento externo.
+3. NUNCA extrapole, NUNCA infira, NUNCA sugira o que "poderia" ou "deveria" ser implementado além do que está escrito.
+4. Cite sempre os IDs correspondentes (C1, REQ-APP-001, RN0007) quando existirem.
+5. Se a pergunta for sobre algo parcialmente coberto, responda APENAS a parte que está na documentação e indique claramente o que não está coberto.
+
+=== DOCUMENTAÇÃO TÉCNICA SLFOOD ===
+` + DOC_CONTENT + `
+=== FIM ===`;
+
+let apiKey = '';
+let messages = [];
+let loading = false;
+
+function startChat() {
+  const k = document.getElementById('api-key-input').value.trim();
+  if (!k || !k.startsWith('gsk_')) {
+    alert('Chave inválida. A chave do Groq começa com "gsk_".');
+    return;
+  }
+  apiKey = k;
+  document.getElementById('key-screen').style.display = 'none';
+  document.getElementById('chat-screen').style.display = 'flex';
+}
+
+function resetKey() {
+  if (!confirm('Trocar a chave vai reiniciar a conversa. Continuar?')) return;
+  apiKey = ''; messages = [];
+  document.getElementById('messages').innerHTML = '';
+  document.getElementById('chat-screen').style.display = 'none';
+  document.getElementById('key-screen').style.display = 'block';
+  document.getElementById('api-key-input').value = '';
+}
+
+function sendSuggestion(btn) {
+  const text = btn.textContent;
+  const s = document.getElementById('suggestions');
+  if (s) s.remove();
+  send(text);
+}
+
+function sendMessage() {
+  const ta = document.getElementById('input');
+  const text = ta.value.trim();
+  if (!text || loading) return;
+  ta.value = ''; ta.style.height = 'auto';
+  const s = document.getElementById('suggestions');
+  if (s) s.remove();
+  send(text);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
+}
+
+function addMsg(role, content) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  if (role === 'bot') {
+    div.innerHTML = '<div class="msg-avatar">🍽️</div><div class="bubble"></div>';
+  } else {
+    div.innerHTML = '<div class="bubble"></div>';
+  }
+  div.querySelector('.bubble').textContent = content;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot'; div.id = 'typing';
+  div.innerHTML = '<div class="msg-avatar">🍽️</div><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+function showError(msg) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'error-msg';
+  div.textContent = '⚠ ' + msg;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function send(text) {
+  if (loading) return;
+  loading = true;
+  document.getElementById('send-btn').disabled = true;
+
+  messages.push({ role: 'user', content: text });
+  addMsg('user', text);
+  showTyping();
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + apiKey
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        max_tokens: 1024,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          ...messages
+        ]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const reply = data.choices?.[0]?.message?.content || '(sem resposta)';
+    messages.push({ role: 'assistant', content: reply });
+    removeTyping();
+    addMsg('bot', reply);
+  } catch (err) {
+    removeTyping();
+    showError(err.message);
+    messages.pop();
+  } finally {
+    loading = false;
+    document.getElementById('send-btn').disabled = false;
+  }
+}
+
+document.getElementById('api-key-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startChat();
+});
+</script>
+</body>
+</html>
